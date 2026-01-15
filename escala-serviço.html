@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Escala 4x2</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1e293b">
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: #fff;
+}
+
+header {
+    padding: 15px;
+    text-align: center;
+    background: #020617;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 15px;
+}
+
+select {
+    padding: 8px;
+    border-radius: 6px;
+    border: none;
+    font-size: 16px;
+}
+
+.calendar {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 6px;
+    padding: 10px;
+}
+
+.day-name {
+    text-align: center;
+    font-weight: bold;
+    font-size: 12px;
+    opacity: 0.8;
+}
+
+.day {
+    background: #020617;
+    border-radius: 8px;
+    padding: 10px 0;
+    text-align: center;
+    font-size: 14px;
+}
+
+.work {
+    background: #dc2626;
+}
+
+.off {
+    background: #16a34a;
+}
+
+footer {
+    text-align: center;
+    padding: 10px;
+    font-size: 13px;
+    opacity: 0.7;
+}
+</style>
+</head>
+
+<body>
+
+<header>Escala de Serviço 4x2</header>
+
+<div class="controls">
+    <select id="month"></select>
+    <select id="year"></select>
+</div>
+
+<div class="calendar" id="calendar"></div>
+
+<footer>
+26/12/2025 = Trabalho • Escala fixa 4x2
+</footer>
+
+<script>
+const calendar = document.getElementById("calendar");
+const monthSelect = document.getElementById("month");
+const yearSelect = document.getElementById("year");
+
+const baseDate = new Date(Date.UTC(2025, 11, 26));
+const oneDay = 86400000;
+
+function statusDay(date) {
+    const diff = Math.floor(
+        (Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - baseDate) / oneDay
+    );
+    if (diff < 0) return null;
+    return diff % 6 < 4 ? "Trabalho" : "Folga";
+}
+
+const months = ["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"];
+
+months.forEach((m,i)=>{
+    let o=document.createElement("option");
+    o.value=i;
+    o.textContent=m;
+    monthSelect.appendChild(o);
+});
+
+for(let y=2025;y<=2035;y++){
+    let o=document.createElement("option");
+    o.value=y;
+    o.textContent=y;
+    yearSelect.appendChild(o);
+}
+
+monthSelect.value = new Date().getMonth();
+yearSelect.value = new Date().getFullYear();
+
+function render(m,y){
+    calendar.innerHTML="";
+    ["D","S","T","Q","Q","S","S"].forEach(d=>{
+        let el=document.createElement("div");
+        el.className="day-name";
+        el.textContent=d;
+        calendar.appendChild(el);
+    });
+
+    let first=new Date(y,m,1).getDay();
+    let days=new Date(y,m+1,0).getDate();
+
+    for(let i=0;i<first;i++){
+        calendar.appendChild(document.createElement("div"));
+    }
+
+    for(let d=1;d<=days;d++){
+        let date=new Date(y,m,d);
+        let st=statusDay(date);
+        let el=document.createElement("div");
+        el.className="day";
+        if(st){
+            el.classList.add(st==="Trabalho"?"work":"off");
+            el.innerHTML=`${d}<br>${st}`;
+        } else el.textContent=d;
+        calendar.appendChild(el);
+    }
+}
+
+monthSelect.onchange=()=>render(+monthSelect.value,+yearSelect.value);
+yearSelect.onchange=()=>render(+monthSelect.value,+yearSelect.value);
+
+render(+monthSelect.value,+yearSelect.value);
+
+if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js");
+}
+</script>
+
+</body>
+</html>
